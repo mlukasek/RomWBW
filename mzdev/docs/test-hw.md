@@ -1,5 +1,27 @@
 # Zkouška na reálném MZ-800
 
+## SD karta Unikarty
+
+Po buildu (`Build.cmd MZ800 std`, pak `Source\BuildMZ800.cmd`), nebo z větve `mz800` na GitHubu:
+
+| Soubor | Kam na SD | K čemu |
+|---|---|---|
+| `Binary\mz800-ldr.mzf` | kořen (`/mz800-ldr.mzf`) | zavaděč, spouští se z Unicard Manageru |
+| `Binary\MZ800_std.rom` | `/romwbw/MZ800_std.rom` | RomWBW (384 KB, s diskem A:) |
+| `ucrd16.img` (jen 5. test) | např. `/romwbw/ucrd16.img` | RAM disk Unikarty s CP/M 3 a ZPM3 |
+| `/unicard/ramdisc.cfg` (jen 5. test) | upravit | cesta k obrazu RAM disku |
+| `/unicard/mzfloader.cfg` (volitelně) | upravit | Q + reset spustí rovnou RomWBW místo Manageru |
+
+- **`ucrd16.img`:** `copy /b Binary\hd1k_cpm3.img + Binary\hd1k_zpm3.img ucrd16.img` (16 MB).
+- **`ramdisc.cfg`:**
+  - Firmware bere **celý obsah souboru jako cestu** (`emu_RAMDISC.c`). Soubor proto nesmí končit koncem řádku.
+    Např. v `cmd`: `<nul set /p=/romwbw/ucrd16.img> ramdisc.cfg`.
+  - Čte se při startu Unikarty, tedy po vypnutí a zapnutí.
+  - Původní `ramdisc.cfg` si zálohovat a Lamačovo CP/M s obrazem RomWBW nebootovat: přepíše jeho první 4 KB
+    (`hw-otazky.md`).
+- **`mzfloader.cfg`:** `/mz800-ldr.mzf` a CR. Původní obsah (`/unicard/mgr800.mzf`) zálohovat, jinak se k
+  Manageru přes Q nedostaneš.
+
 ## 1. test: boot z Unikarty (od 2026-11-06)
 
 **Potřeba:** MZ-800, MemExt PEHU (nebo Lüftner) 512 KB, Unicard mk3b.
@@ -81,12 +103,13 @@ HD mechaniky, zatím se čte jen DD).
 
   ```
   MZSYS C:
-  COPY C:ROMWBW.ROM=<kde je obraz>
+  UC CD ROMWBW
+  UC GET MZ800_STD.ROM C:ROMWBW.ROM
   SYSCOPY C:=ZSYS.SYS
   ```
 
-  Obraz (`MZ800_std.rom` nebo `.upd`) a `ZSYS.SYS` se na stroj dostanou zatím jen přes RAM disk Unikarty: na PC je
-  do obrazu RAM disku zapíše cpmtools (`mz_ucrd_0`). `MZSYS.COM` a `MZFMT.COM` taky.
+  `MZSYS`, `MZFMT`, `UC`, `SYSCOPY` i `ZSYS.SYS` jsou na A: (RAM disk MD0 z `.rom`), obraz přinese `UC GET` ze SD
+  karty.
 
 **Postup:**
 
@@ -139,7 +162,8 @@ kopie systémové nebo datové).
    copy /b Binary\hd1k_cpm3.img + Binary\hd1k_zpm3.img ucrd16.img
    ```
 
-2. `ucrd16.img` dát na SD kartu a jeho cestu zapsat do `/unicard/ramdisc.cfg` (jako u 1. testu RAM disku).
+2. `ucrd16.img` dát na SD kartu a jeho cestu zapsat do `/unicard/ramdisc.cfg` (bez konce řádku, viz „SD karta“
+   výše), Unikartu vypnout a zapnout.
 3. Start RomWBW z Unikarty. V menu romldr:
    - `3` + CR nabootuje CP/M 3 (UCRD0, slice 0);
    - `3.1` + CR nabootuje ZPM3 (slice 1).
