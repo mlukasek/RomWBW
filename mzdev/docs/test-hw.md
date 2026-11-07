@@ -2,7 +2,8 @@
 
 ## SD karta Unikarty
 
-Po buildu (`Build.cmd MZ800 std`, pak `Source\BuildMZ800.cmd`), nebo z větve `mz800` na GitHubu:
+Po buildu (`Build.cmd MZ800 std`, pak `Source\BuildMZ800.cmd`) vše připraví `python mzdev/tools/mkunicardsd.py`
+do složky `UnicardSD` v kořeni repa (lokální, v `.git/info/exclude`). Obsah se kopíruje na SD i se složkami:
 
 | Soubor | Kam na SD | K čemu |
 |---|---|---|
