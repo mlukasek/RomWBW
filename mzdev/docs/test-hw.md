@@ -12,6 +12,15 @@ do složky `UnicardSD` v kořeni repa (lokální, v `.git/info/exclude`). Obsah 
 | `ucrd16.img` (jen 5. test) | např. `/romwbw/ucrd16.img` | RAM disk Unikarty s CP/M 3 a ZPM3 |
 | `/unicard/ramdisc.cfg` (jen 5. test) | upravit | cesta k obrazu RAM disku |
 | `/unicard/mzfloader.cfg` (volitelně) | upravit | Q + reset spustí rovnou RomWBW místo Manageru |
+| `romwbw/dsk/*.dsk` (testy 2–4) | `/romwbw/dsk/` | diskety pro emulaci FDC na Unikartě |
+| `/unicard/fd0.cfg`, `fd1.cfg` (testy 2–4) | upravit | FD0 = `boot720.dsk`, FD1 = `blank720.dsk` |
+
+- **Diskety v `romwbw/dsk`:** `boot720.dsk` (bootovací RomWBW, v menu `1`), `blank720.dsk` (prázdná, formát
+  Lamače), `boot144.dsk` a `blank144.dsk` (HD, jen pokus: přenos HD čeká přerušení od DRQ a Unikarta ho podle
+  zdrojáků dává jen po každém druhém požadavku).
+- **`fd0.cfg`, `fd1.cfg`:** v `UnicardSD/unicard` jsou jako `fd0.cfg.romwbw` a `fd1.cfg.romwbw`, aby nepřepsaly
+  vlastní konfiguraci. Přejmenovat, nebo obrazy připojit v Unicard Manageru. Obsah je cesta bez konce řádku
+  (`emu_FDC.c` ho neořezává).
 
 - **`ucrd16.img`:** `copy /b Binary\hd1k_cpm3.img + Binary\hd1k_zpm3.img ucrd16.img` (16 MB).
 - **`ramdisc.cfg`:**
@@ -65,6 +74,21 @@ do složky `UnicardSD` v kořeni repa (lokální, v `.git/info/exclude`). Obsah 
   - CR, DEL (backspace), šipky, CTRL+C;
   - autorepeat (asi po 0,5 s).
 - **Jak dlouho trvá načtení** (12 bank).
+
+## Diskety přes emulaci FDC na Unikartě (od 2026-11-07)
+
+Bez fyzické mechaniky. FD0 = `boot720.dsk`, FD1 = `blank720.dsk` (viz „SD karta“), pak:
+
+1. **Start z Unikarty** (`mz800-ldr.mzf`): v seznamu zařízení mají být `FD0:` a `FD1:` (dřív chyběly, viz
+   `hw-otazky.md`). `Z`, pak `B:=FD0:0`, `C:=FD1:0`.
+2. **`DIR B:`** (ROMWBW.ROM, MZSYS, MZFMT, UC, ZSYS.SYS), **`COPY C:=B:UC.COM`**, `DIR C:`, `STAT C:DSK:` (702K).
+3. **`MZFMT C:`** (WRITE TRACK na emulaci), pak `DIR C:` a `COPY` znovu.
+4. **`UC PUT B:UC.COM UCTEST.COM`**, pak na PC: 2176 B (17 záznamů po 128 B), prvních 2102 B shodných
+   s `Binary/Apps/uc.com` (oprava `UC PUT`). Stejně `UC PUT` většího souboru z RAM disku.
+5. **Boot z diskety:** reset (bez Q). ROM má z FD0 nabootovat RomWBW („IPL IS LOADING ROMWBW“, zavaděč
+   z diskety), v menu `1` = ZSDOS z diskety.
+6. **Pokus HD:** FD1 = `blank144.dsk` nebo `boot144.dsk`, `DIR C:`. Pokud se zasekne nebo hlásí `MZFD1: ERR`,
+   je to očekávané (přerušení od DRQ), poslat hlášku.
 
 ## 2. test: diskety DD (od 2026-11-06)
 

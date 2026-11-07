@@ -2,6 +2,30 @@
 
 Co nejde ověřit v emulátoru. Odpovědi zapisovat sem s datem a pak promítnout do `hw.md` / kódu.
 
+## Výsledky z reálného MZ-800 (autor, 2026-11-07)
+
+MZ-800, MemExt PEHU, Unicard (firmware MZ800 v0.23, SEEK už opravený), diskety jen emulované Unikartou.
+
+- **Start z Unikarty:** zavaděč hlásí `PEHU 512K`, do `Boot [H=Help]:` necelých 10 s. Opakovaný start po resetu
+  je stejný jako po zapnutí (mapování PEHU po resetu nevadí).
+- **Obraz 640×200:** čitelný, nebliká, kurzor čárka dole. Layout VRAM a scroll sedí.
+- **Klávesnice:** vše podle tabulky, ALPHA = Caps Lock, autorepeat, BLANK s historií, CTRL+C. Strobe klávesnice
+  tedy sedí.
+- **`TIMER` a `WDATE`:** v pořádku, tik od VBLN tedy funguje. Nastavení času zatím neuvedeno.
+- **RAM disk Unikarty:** 16384 KB, jednotky 1 a 1.1 (mechaniky chyběly, viz níže). Zápis vydrží, obraz je na SD.
+- **`UC GET`** 384 KB na RAM disk asi 55 s. **`UC PUT`** asi 42 s, ale **soubor na SD měl nulovou délku**:
+  - **Příčina** (`unicard-mk3b/src/emu_MZFREPO.c`): firmware zapisuje přes vyrovnávací paměť po 4 KB a každý blok
+    nejdřív čte (`f_read`). UC otevíral jen pro zápis (`$0A`), `f_read` selhal, firmware soubor zavřel a další data
+    zahodil.
+  - **Oprava:** UC otevírá s `$0B` (čtení + zápis + vytvořit), jako UNIUTIL. Emulátor zapisuje bez vyrovnávací
+    paměti, proto to v něm prošlo. Čeká na ověření.
+- **Mechaniky v seznamu zařízení nebyly:**
+  - **Příčina** (`emu_FDC.c`): emulace FDC na Unikartě vrací při čtení registru stopy `$FF`, když je v něm `$5A`
+    (zapsáno `$A5`) a mechanika 0 je prázdná, aby ROM nebootovala. `MZFD_DETECT` testoval právě `$A5`/`$5A`.
+  - **Oprava:** test vzorky `$C3`/`$3C`. Čeká na ověření s obrazy DSK z `UnicardSD`.
+- **Přerušení od DRQ na Unikartě** (podle zdrojáků): INT nastaví až po každém druhém požadavku, ne na každý bajt.
+  HD přenos přes přerušení na emulaci Unikarty proto nejspíš nepůjde. DD jde dotazováním, Unikarta drží /WAIT.
+
 ## MemExt
 
 - **PEHU:**

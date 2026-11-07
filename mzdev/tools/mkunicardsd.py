@@ -10,15 +10,24 @@ Copy the contents of DEST onto the SD card, keeping the folders (see mzdev/docs/
                                     file as the path); replaces your own one, back it up first
     unicard/mzfloader.cfg.romwbw    rename to mzfloader.cfg to make Q + reset start RomWBW instead of the Manager
                                     (back up the original, it holds /unicard/mgr800.mzf)
+    romwbw/dsk/*.dsk                floppy images for the FDC emulation of the Unicard (Extended DSK):
+                                    boot720.dsk (RomWBW boot disk), blank720.dsk (empty, Lamac's format),
+                                    boot144.dsk and blank144.dsk (high density, an experiment)
+    unicard/fd0.cfg.romwbw, fd1.cfg.romwbw
+                                    drive 0 = boot720.dsk, drive 1 = blank720.dsk; rename to fd0.cfg / fd1.cfg, or
+                                    mount the images in the Unicard Manager (back up the card's own fd*.cfg)
 Run Build.cmd MZ800 std and Source\\BuildMZ800.cmd first. DEST is made again from scratch.
 """
 import os
 import shutil
 import sys
 
+from mzdsk import Dsk, mkboot
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BIN = os.path.join(ROOT, 'Binary')
 RAMDISK = '/romwbw/ucrd16.img'
+DSKDIR = '/romwbw/dsk/'
 README = """RomWBW for the SHARP MZ-800: files for the Unicard SD card.
 
 Copy everything onto the SD card, keeping the folders. Before that, back up the card's own
@@ -29,6 +38,15 @@ romwbw/MZ800_std.rom          RomWBW image
 romwbw/ucrd16.img             Unicard RAM disk 16 MB: CP/M 3 (boot loader: 3) and ZPM3 (3.1)
 unicard/ramdisc.cfg           path of the RAM disk image (no line end), read when the Unicard starts
 unicard/mzfloader.cfg.romwbw  rename to mzfloader.cfg: Q + reset starts RomWBW instead of the Manager
+
+romwbw/dsk/boot720.dsk        RomWBW boot disk 720K: IPL loader, ROMWBW.ROM, ZSDOS in the reserved
+                              tracks (boot loader: 1), MZSYS, MZFMT, UC, ZSYS.SYS
+romwbw/dsk/blank720.dsk       empty 720K disk in Lamac's format
+romwbw/dsk/boot144.dsk        the same as boot720.dsk on a 1.44M disk (experiment: high density
+blank144.dsk                  transfers need the DRQ interrupt, the Unicard may not give it per byte)
+unicard/fd0.cfg.romwbw        drive 0 = boot720.dsk, rename to fd0.cfg (or mount it in the Manager)
+unicard/fd1.cfg.romwbw        drive 1 = blank720.dsk, rename to fd1.cfg (or mount it in the Manager)
+                              Back up the card's own fd*.cfg first. No line end in the .cfg files.
 
 Do not boot Lamac's CP/M with this RAM disk: it formats its first 4 KB (the boot area of CP/M 3).
 More: mzdev/docs/test-hw.md in the MZ-RomWBW repository (branch mz800).
@@ -51,6 +69,19 @@ def main():
         f.write(RAMDISK.encode('ascii'))                      # no line end
     with open(os.path.join(dest, 'unicard', 'mzfloader.cfg.romwbw'), 'wb') as f:
         f.write(b'/mz800-ldr.mzf' + bytes([13]))              # CR terminated, as /unicard/mzfloader.cfg
+    # floppy images for the FDC emulation of the Unicard, as play.py makes them
+    os.makedirs(os.path.join(dest, 'romwbw', 'dsk'))
+    ipl = open(os.path.join(BIN, 'mz800-ipl.bin'), 'rb').read()
+    zsys = open(os.path.join(BIN, 'ZSDOS', 'zsys_wbw.sys'), 'rb').read()
+    tools = [(os.path.join(BIN, 'Apps', n), n.upper()) for n in ('mzsys.com', 'mzfmt.com', 'uc.com')]
+    tools.append((os.path.join(BIN, 'ZSDOS', 'zsys_wbw.sys'), 'ZSYS.SYS'))
+    for cap, suffix in ((720, '720'), (1440, '144')):
+        mkboot(cap, ipl, os.path.join(BIN, 'MZ800_std.rom'), sysimg=zsys, files=tools).save(
+            os.path.join(dest, 'romwbw', 'dsk', 'boot%s.dsk' % suffix))
+        Dsk.new(cap, lamac=True).save(os.path.join(dest, 'romwbw', 'dsk', 'blank%s.dsk' % suffix))
+    for drive, name in ((0, 'boot720.dsk'), (1, 'blank720.dsk')):
+        with open(os.path.join(dest, 'unicard', 'fd%d.cfg.romwbw' % drive), 'wb') as f:
+            f.write((DSKDIR + name).encode('ascii'))           # no line end, as ramdisc.cfg
     with open(os.path.join(dest, 'README.txt'), 'w', newline='\r\n') as f:
         f.write(README)
     for base, _, files in os.walk(dest):
