@@ -117,4 +117,27 @@ D: 0. 1X 3. 1X 3X B                   (pak zaseknuto, DONE chybí)
   - `!q` = po zápisu do registru p už stránka q neukazuje svou banku.
 - **Test C** při přesně 64 chybách A (jen alias bitu 6) proběhne přes 64 bank.
 
+Výsledek (`mzdev/work/luftner/mxdiag2.bmp`):
+
+```
+A: ERR=40 00=40 01=41 02=42
+P: PAGE REGS, BANKS 00-3F
+0:00 1:00 3:00 4:00 5:00 6:00 7:00 8:00 9:00 A:00 B:00 C:00   (každá na svém řádku)
+C: DATA  (64 bank) ERR=00
+F80: FF FF FF FF FF FF FF FF
+FFF: 21 90 CD 22 32 11 21 03
+DONE.
+```
+
+- **Registry všech stránek** (0, 1, 3–C) fungují pro banky 00–3F a navzájem se neovlivňují.
+- **Data:** 256 KB bez chyby.
+- **Flash funguje:** banka 80 je prázdná, banka FF má kód Z80.
+- **Jediná dosud zjištěná vada je bit 6** (A18 RAM, banka b = b+40h). Test D v MXDIAG 1 a zavaděč ale zapisovaly
+  banky $78–$7C (bit 6 = 1) a selhaly, to bit 6 samotný nevysvětluje. Další krok: MXDIAG 3.
+
+### MXDIAG 3 (nahrán 2026-11-21)
+
+- **Test P přes banky 40–7F:** značky v bankách 40–7F, základní mapa stránek $50+p. Zkouší zápis registrů s bitem
+  6 = 1 jako u společné banky zavaděče.
+
 (výsledek doplnit)
