@@ -26,6 +26,8 @@ Autor: Martin Lukášek. Komunikace **česky**.
 - `mzdev/docs/rozhodnuti.md`: rozhodnutí autora a technická rozhodnutí s důvody. Nová dopisovat.
 - `mzdev/docs/hw.md`: hardware pro port (paměť, MemExt, FDC, Unicard, GDG, klávesnice, přerušení) se zdroji.
 - `mzdev/docs/hw-otazky.md`: co má autor ověřit na reálném MZ-800.
+- `mzdev/docs/luftner.md`: ladění MemExt Lüftner na kamarádově MZ-800 (Unicard 192.168.2.110, FTP, ST-LINK,
+  diagnostika `mzdev/tools/mxdiag`). Repo je na PC v `E:\SHARP_GIT\MZ-RomWBW`, na notebooku dočasně v `C:\`.
 - `mzdev/tools/emu/mzemu.py`: ovládání emulátoru přes rouru MCP (MemExt, RAM disk, Unicard SD, FDC).
 - `mzdev/tests/emu/`: testy v emulátoru. `mzdev/work/` je lokální (v `.gitignore`).
 - **Kód platformy (vzniká):** `Source/HBIOS/cfg_MZ800.asm`, `Source/HBIOS/Config/MZ800_*.asm`, ovladače
