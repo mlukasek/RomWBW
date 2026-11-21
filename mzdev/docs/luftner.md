@@ -140,4 +140,19 @@ DONE.
 - **Test P přes banky 40–7F:** značky v bankách 40–7F, základní mapa stránek $50+p. Zkouší zápis registrů s bitem
   6 = 1 jako u společné banky zavaděče.
 
-(výsledek doplnit)
+Výsledek (`mzdev/work/luftner/mxdiag3.bmp`): A stejně (`ERR=40`), **P všechny stránky 00**, C 64 bank bez chyby, F
+stejně, DONE.
+
+## Závěr (2026-11-21)
+
+- **MemExt Lüftner kamaráda má vadný bit 6 čísla banky** (linka B18 = A18 RAM 628512, pin 1 IC5). Banka b a
+  b+40h jsou stejná paměť, A18 je pořád 1 (stav při pull-upu 4k7, tedy nejspíš přerušená cesta z IC7 / 74LS157,
+  nebo nezapojený pin 1 IC5). **Použitelných je 256 KB.**
+- **Vše ostatní funguje:** registry všech stránek (0, 1, 3–C) s bankami 00–7F, data 256 KB, flash.
+- **RomWBW potřebuje 512 KB** (obraz 384 KB v bankách $80–$8B, společná banka $8F = 4K banky $78–$7F). Na této
+  desce nepoběží, dokud se A18 neopraví.
+- **Neobjasněné:** zavaděč se zasekl už u 2. 32K banky (offset 0x8045) a MXDIAG 1 v testu D. Podle alias A18 by
+  zavaděč přepsal svůj kód až u 8. banky (fyzicky $78–$7F). Ověřit opakovaným spuštěním zavaděče (stejný offset přes
+  ST-LINK?). Po opravě A18 to může zmizet.
+- **Vylepšení zavaděčů:** detekovat alias banek ($00 proti $40 u Lüftneru, u PEHU obdobně) a místo zaseknutí
+  vypsat „MEMEXT ... 256K - ROMWBW NEEDS 512K“.
