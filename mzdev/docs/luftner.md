@@ -68,6 +68,53 @@ Lüftner sám nefunguje správně.
     nepřepíše.
 - **Na SD karty kamaráda** nahrán jako `/mxdiag.mzf` (2026-11-21).
 
+## Schéma
+
+`Doc/MemExt4_DMA.pdf` („Sharp MZ - DMA + INH5 + memext“; deska nese i Z80-DMA na portu 6Bh a obvody pro INH5).
+
+- **Mapovací registry:** dva **74F219** (IC3, IC7, RAM 16×4). Adresa registru = CPU A12–A15 (stránka), data
+  D0–D3 a D4–D7 při `OUT (E7h)` (zápis dekóduje GAL16V8 IC12). Výstupy (pull-up 4k7) přes **74LS157** (IC8) na
+  linky **B12–B18**.
+- **B12–B18 = A12–A18** RAM **628512** (IC5, 512 KB) a flash **AM29F040** (IC2, 512 KB). Bit 7 dat vybírá RAM
+  nebo flash (signály `RRCS`/`NRRCS` přes 74LS02).
+- **74F219 nemá reset**, mapa po zapnutí je tedy náhodná (souhlasí s modelem emulátoru).
+- **Bit 6 dat = B18 = A18 RAM (pin 1 IC5).**
+
 ## Výsledky
 
-(doplnit)
+### MXDIAG 1 (2026-11-21, `mzdev/work/luftner/mxdiag1.bmp`)
+
+```
+MXDIAG 1 - MEMEXT TEST
+MEMEXT: LUFTNER 512K
+A: BANK ID
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX      (banky 00-1F)
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX      (20-3F)
+................................      (40-5F)
+................................      (60-7F)
+ERR=40
+00=40 01=41 02=42 03=43 04=44 05=45 06=46 07=47
+B: 0. 1. 3. 5. 6. 7. 8. 9. A. B. C.
+D: 0. 1X 3. 1X 3X B                   (pak zaseknuto, DONE chybí)
+```
+
+- **Bit 6 čísla banky (B18 → A18 RAM) nefunguje:** banka b a b+40h jsou stejná paměť. Použitelných je jen
+  **256 KB**. Podezřelá místa: bit 6 v IC7 (DI/DO), kanál 74LS157, spoj k pinu 1 IC5, případně osazená
+  menší RAM.
+- **Test B tím nic nedokazuje:** testovací banky 40h+p se kryjí s identitou.
+- **Test D selhal a program se rozsypal**, přestože se banky 8–15 a $78–$7C (= $38–$3C) nekryjí. Podezření na
+  další vadu registrů stránek, ověří MXDIAG 2.
+- **Pro RomWBW:** obraz 384 KB se do 256 KB nevejde. Zavaděč by navíc banky $80+n (4K banky 8n…) od 32K banky 7
+  přepsal do společné banky $78–$7F (= $38–$3F). Zaseknutí už u 2. banky ukazuje na další chybu.
+
+### MXDIAG 2 (nahrán 2026-11-21, `/mxdiag.mzf`)
+
+- **Test A** jen jako souhrn (ERR a první 3 dvojice).
+- **Test P (registry stránek, jen Lüftner):**
+  - do bank 0–3F na +$E00 značky b a ¬b;
+  - všechny stránky 0,1,3–C na banku $10+p;
+  - pak každá stránka postupně na všech 64 bank: počet chyb, první `banka=přečteno`;
+  - `!q` = po zápisu do registru p už stránka q neukazuje svou banku.
+- **Test C** při přesně 64 chybách A (jen alias bitu 6) proběhne přes 64 bank.
+
+(výsledek doplnit)
