@@ -156,3 +156,9 @@ stejně, DONE.
   ST-LINK?). Po opravě A18 to může zmizet.
 - **Vylepšení zavaděčů:** detekovat alias banek ($00 proti $40 u Lüftneru, u PEHU obdobně) a místo zaseknutí
   vypsat „MEMEXT ... 256K - ROMWBW NEEDS 512K“.
+
+## Po opravě (2026-11-21)
+
+- **Příčina:** pin A18 RAM (pin 1 IC5) nebyl zapojený. Autor s kamarádem ho zapojili.
+- **MXDIAG 3 po opravě** (`mzdev/work/luftner/fix2.bmp`): **A: ERR=00** (128 bank odlišných), P všechny stránky
+  00, C přes 128 bank (512 KB) ERR=00, flash stejně, DONE. **MemExt je v pořádku.**
