@@ -162,3 +162,18 @@ stejně, DONE.
 - **Příčina:** pin A18 RAM (pin 1 IC5) nebyl zapojený. Autor s kamarádem ho zapojili.
 - **MXDIAG 3 po opravě** (`mzdev/work/luftner/fix2.bmp`): **A: ERR=00** (128 bank odlišných), P všechny stránky
   00, C přes 128 bank (512 KB) ERR=00, flash stejně, DONE. **MemExt je v pořádku.**
+- **RomWBW po opravě běží** (autor potvrdil 2026-11-21): `mz800-ldr.mzf` z Unicard Manageru načte celý
+  `MZ800_std.rom` a RomWBW nastartuje. Beze změny kódu, stejné soubory na SD jako před opravou (build z 2026-11-07),
+  firmware Unikarty v0.35.
+- **Neobjasněné zaseknutí** u 2. banky a v testu D MXDIAG 1 bylo nejspíš stejnou vadou (nezapojený A18,
+  plovoucí vstup se mohl chovat nestabilně, ne jako trvalá 1). Dál se neověřovalo.
+- **RomWBW tedy funguje s oběma MemExt na reálném HW:** PEHU (autor) i Lüftner (kamarád).
+
+## Co zůstává
+
+- **Vylepšení zavaděče (schváleno, zatím neuděláno):** v `MX_DETECT`/`MX_SETUP` (`Source/MZ800/mzcommon.asm`)
+  ověřit alias bank (Lüftner $00 proti $40, PEHU obdobně) a místo zaseknutí vypsat např.
+  „MEMEXT LUFTNER 256K - ROMWBW NEEDS 512K“. Pak build, `run_loader.py`, `run_memext.py`, `run_mxdiag.py`.
+- **MXDIAG** (`mzdev/tools/mxdiag`) je hotový nástroj pro kontrolu MemExt na libovolném MZ-800, stačí nahrát
+  `mxdiag.mzf` na SD a spustit z Manageru. Výsledek v pořádku: `A: ERR=00`, P všechny 00, `C: ... ERR=00`, `DONE.`
+- **Schéma** `Doc/MemExt4_DMA.pdf` je v repu jen lokálně (necommitnuté), cizí dokument.

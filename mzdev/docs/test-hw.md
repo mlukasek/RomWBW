@@ -75,6 +75,11 @@ do složky `UnicardSD` v kořeni repa (lokální, v `.git/info/exclude`). Obsah 
   - autorepeat (asi po 0,5 s).
 - **Jak dlouho trvá načtení** (12 bank).
 
+**Výsledky na reálném HW:**
+- **MemExt PEHU** (autor, Unicard fw v0.23, 2026-11-07): běží.
+- **MemExt Lüftner** (kamarád, Unicard fw v0.35, 2026-11-21): běží, po opravě desky (nezapojený pin A18 RAM).
+  Podrobnosti v `luftner.md`. Při podezření na MemExt nejdřív spustit diagnostiku `mzdev/tools/mxdiag/mxdiag.mzf`.
+
 ## Diskety přes emulaci FDC na Unikartě (od 2026-11-07)
 
 Bez fyzické mechaniky. FD0 = `boot720.dsk`, FD1 = `blank720.dsk` (viz „SD karta“), pak:
