@@ -206,9 +206,19 @@ Zavaděče (Unicard `mz800-ldr.mzf` i disketový IPL) po detekci typu volají `M
   mapování v `MX_CHECK`) a ověří hlášku, zastavení a obnovení bajtů. Případy: Lüftner A18 trvale 1 / 0, Lüftner
   A15, PEHU A18, PEHU A13. Normální build `MX_FAULT_*` nedefinuje.
 - MXDIAG vypisuje typ teď bez „512K“ (`MEMEXT: LUFTNER`), velikost neověřuje.
+- **Ověřeno v emulátoru (2026-12-24, commit b6e1f212):** `run_memext`, `run_loader` (PEHU i Lüftner až po `DIR`),
+  `run_ipl`, `run_mxdiag` a `run_mxfault` (všech 5 vad) ALL OK. Velikosti: hlavní část Unicard zavaděče končí na
+  $C47B (limit $CF00), IPL má $75F B (limit $F00), MXDIAG končí na $2885 (limit $2E00).
+- **Sestavení zavaděčů:** `Source/MZ800/Build.cmd` (přestaví i `Binary/MZ800_std.rom`). Z PowerShellu přes
+  `cmd /c ".\Build.cmd"`, jinak cmd soubor nenajde (viz `vyvoj.md`, `NoDefaultCurrentDirectoryInExePath`).
 
 ## Co zůstává
 
+- **Ověřit nový zavaděč na reálném MZ-800** (PEHU nebo opravený Lüftner): po načtení z Manageru musí dál ukázat
+  `MEMEXT: ... 512K`, 12 teček a `Boot [H=Help]:`. Chybová větev jde ověřit jen s vadnou deskou (nebo
+  simulací v emulátoru, `run_mxfault.py`).
+- **Nahrát nový `Binary/mz800-ldr.mzf`** na SD Unikarty (u autora i u Mikeše, Mikešova karta 192.168.2.110,
+  `ucftp.py put`), zatím se nenahrával.
 - **MXDIAG** (`mzdev/tools/mxdiag`) je hotový nástroj pro kontrolu MemExt na libovolném MZ-800, stačí nahrát
   `mxdiag.mzf` na SD a spustit z Manageru. Výsledek v pořádku: `A: ERR=00`, P všechny 00, `C: ... ERR=00`, `DONE.`
 - **Schéma** je v repu jako `Doc/MemExt4_DMA.pdf` (commit 9c2cf617).
