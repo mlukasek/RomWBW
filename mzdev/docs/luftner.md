@@ -158,7 +158,7 @@ stejně, DONE.
 - **Neobjasněné:** zavaděč se zasekl už u 2. 32K banky (offset 0x8045) a MXDIAG 1 v testu D. Podle alias A18 by
   zavaděč přepsal svůj kód až u 8. banky (fyzicky $78–$7F). Ověřit opakovaným spuštěním zavaděče (stejný offset přes
   ST-LINK?). Po opravě A18 to může zmizet.
-- **Vylepšení zavaděčů:** detekovat alias banek ($00 proti $40 u Lüftneru, u PEHU obdobně) a místo zaseknutí
+- **Vylepšení zavaděčů** (hotovo 2026-12-24, viz „Kontrola MemExt v zavaděčích“): detekovat alias banek ($00 proti $40 u Lüftneru, u PEHU obdobně) a místo zaseknutí
   vypsat „MEMEXT ... 256K - ROMWBW NEEDS 512K“.
 
 ## Po opravě (2026-11-21)
@@ -182,11 +182,33 @@ stejně, DONE.
   plovoucí vstup se mohl chovat nestabilně, ne jako trvalá 1). Dál se neověřovalo.
 - **RomWBW tedy funguje s oběma MemExt na reálném HW:** PEHU (autor) i Lüftner (kamarád).
 
+## Kontrola MemExt v zavaděčích (2026-12-24)
+
+Zavaděče (Unicard `mz800-ldr.mzf` i disketový IPL) po detekci typu volají `MX_CHECK` (`Source/MZ800/mzcommon.asm`):
+
+- **Co zkouší:** banka 0 a banky 1, 2, 4 … $20 (PEHU, 8K banky) nebo $40 (Lüftner, 4K banky) musí být různá paměť.
+  Tím se ověří každý bit čísla RAM banky, tedy linky A13–A18 (PEHU) nebo A12–A18 (Lüftner). Používá první bajt
+  každé banky přes stránku 4, původní obsah vrací (v obráceném pořadí, správně i při aliasu).
+- **Při vadě** zavaděč nezačne načítat a vypíše místo `MEMEXT: LUFTNER 512K`:
+
+  ```
+  MEMEXT: LUFTNER 256K (A18 BAD)
+  ERROR: ROMWBW NEEDS 512K MEMEXT
+  STOPPED.
+  ```
+
+  Velikost je paměť pod vadnou linkou (A18 → 256K, A15 → 32K …). Když vadu nejde přiřadit bitu:
+  `MEMEXT: ... (FAULTY BANKS)`.
+- **Mikešova deska před opravou** by tedy hned ukázala `LUFTNER 256K (A18 BAD)`.
+- **Nezkouší** bit 7 (u Lüftneru flash), zkraty mezi datovými bity ani celý obsah RAM. Na to je MXDIAG.
+- **Test:** `python mzdev/tests/emu/run_mxfault.py`. Emulátor vadný MemExt neumí, proto test sestaví zavaděč se
+  simulovanou vadou (`#DEFINE MX_FAULT_OR $40` nebo `MX_FAULT_AND $BF` před `#INCLUDE "mzfldr.asm"`, platí jen pro
+  mapování v `MX_CHECK`) a ověří hlášku, zastavení a obnovení bajtů. Případy: Lüftner A18 trvale 1 / 0, Lüftner
+  A15, PEHU A18, PEHU A13. Normální build `MX_FAULT_*` nedefinuje.
+- MXDIAG vypisuje typ teď bez „512K“ (`MEMEXT: LUFTNER`), velikost neověřuje.
+
 ## Co zůstává
 
-- **Vylepšení zavaděče (schváleno, zatím neuděláno):** v `MX_DETECT`/`MX_SETUP` (`Source/MZ800/mzcommon.asm`)
-  ověřit alias bank (Lüftner $00 proti $40, PEHU obdobně) a místo zaseknutí vypsat např.
-  „MEMEXT LUFTNER 256K - ROMWBW NEEDS 512K“. Pak build, `run_loader.py`, `run_memext.py`, `run_mxdiag.py`.
 - **MXDIAG** (`mzdev/tools/mxdiag`) je hotový nástroj pro kontrolu MemExt na libovolném MZ-800, stačí nahrát
   `mxdiag.mzf` na SD a spustit z Manageru. Výsledek v pořádku: `A: ERR=00`, P všechny 00, `C: ... ERR=00`, `DONE.`
 - **Schéma** je v repu jako `Doc/MemExt4_DMA.pdf` (commit 9c2cf617).

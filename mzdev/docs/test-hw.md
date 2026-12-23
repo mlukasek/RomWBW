@@ -52,6 +52,10 @@ do složky `UnicardSD` v kořeni repa (lokální, v `.git/info/exclude`). Obsah 
    ```
 
    (12 teček = 12 bank po 32 KB).
+
+   Při vadném MemExt (mrtvý bit čísla banky, např. nezapojený A18) zavaděč nenačítá a vypíše např.
+   `MEMEXT: LUFTNER 256K (A18 BAD)`, `ERROR: ROMWBW NEEDS 512K MEMEXT`, `STOPPED.` (viz `luftner.md`). Pak spustit
+   MXDIAG.
 5. **Pak se přepne na 80×25 v režimu 640×200** a ukáže seznam zařízení a výzvu `Boot [H=Help]:`.
 6. **Pak zkusit:**
    - `Z` + CR: ZSDOS, `A>`, `DIR` (utility z RAM disku);
