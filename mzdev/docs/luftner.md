@@ -163,7 +163,16 @@ stejně, DONE.
 
 ## Po opravě (2026-11-21)
 
-- **Příčina:** pin A18 RAM (pin 1 IC5) nebyl zapojený. Autor s kamarádem ho zapojili.
+- **Příčina: chybějící spoj na plošném spoji (chyba návrhu desky).** Linka A18 k pinu 1 IC5 nebyla propojená.
+  - **Ve schématu** je spoj nakreslený tak, že se čáry jen dotýkají, ale nejsou elektricky spojené (chybí uzel /
+    spojení netů). Plošný spoj se z toho vygeneroval bez této cesty.
+  - **DRC na nic nepřišlo:** kontroluje desku proti netlistu ze schématu, a tam spoj chyběl taky.
+  - **Nalezeno:** Mikeš podle doporučení (změřit, zda A18 na pinu 1 IC5 někdy klesne do 0) proměřil cestu
+    šlusmetrem (zkoušečkou vodivosti) a zjistil, že spoj chybí.
+  - **Oprava:** propojit spoj na desce (drátová propojka). Nic jiného nebylo potřeba.
+  - **Pro další kusy této desky:** stejná vada je na všech deskách vyrobených z tohoto návrhu. Proměřit A18
+    (pin 1 IC5) proti výstupu 74LS157 (IC8), případně spustit MXDIAG (`A: ERR=40`, `00=40 01=41 …` = tato vada).
+    Ve schématu/návrhu desky spoj opravit (doplnit uzel), aby to nové desky neměly.
 - **MXDIAG 3 po opravě** (`mzdev/work/luftner/fix2.bmp`): **A: ERR=00** (128 bank odlišných), P všechny stránky
   00, C přes 128 bank (512 KB) ERR=00, flash stejně, DONE. **MemExt je v pořádku.**
 - **RomWBW po opravě běží** (autor potvrdil 2026-11-21): `mz800-ldr.mzf` z Unicard Manageru načte celý
@@ -192,7 +201,8 @@ stejně, DONE.
 5. **20:45** MXDIAG 3: registry i s bankami 40–7F (bit 6 = 1) v pořádku. Závěr: vadná jen linka B18 = A18 RAM.
    Doporučení: změřit pin 1 IC5, jestli A18 někdy klesne do 0 (studený spoj, přerušená cesta, kanál 74LS157 IC8,
    výstup 74F219 IC7, případně jiná RAM).
-6. **21:08** autor s Mikešem zjistili, že **pin A18 (pin 1 IC5) nebyl vůbec zapojený**, a zapojili ho.
+6. **21:08** Mikeš proměřil šlusmetrem cestu A18: **chyběl spoj na desce** (ve schématu se čáry jen dotýkají bez
+   propojení, proto to neodhalilo ani DRC). Spoj na desce propojil.
    Unicard Manager 3.0 beta 1 (fw 0.35) po startu ukazuje ikonku „L“ (pozná Lüftner), připojeno
    R:ucrd16, Q:mzfloader, A:boot720, B:blank720 (`fix1.bmp`).
 7. **21:09** MXDIAG 3 po opravě: vše `ERR=00`, 128 bank, `DONE.` (`fix2.bmp`).
