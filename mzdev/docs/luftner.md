@@ -1,7 +1,11 @@
-# MemExt Lüftner na reálném HW (kamarádův MZ-800, 2026-11-21)
+# MemExt Lüftner na reálném HW (Mikešův MZ-800, 2026-11-21)
 
-Autor má doma MemExt PEHU a tam RomWBW běží. U kamaráda je MemExt Lüftner a start se zasekne. Je podezření, že
-Lüftner sám nefunguje správně.
+Autor má doma MemExt PEHU a tam RomWBW běží. U kamaráda (Mikeš) je MemExt Lüftner a start se zasekne. Je
+podezření, že Lüftner sám nefunguje správně.
+
+**Výsledek v kostce:** na desce MemExt Lüftner nebyl zapojený pin A18 RAM 628512 (pin 1 IC5). Fungovalo jen 256 KB
+(banka b = b+40h). Po zapojení A18 prošla diagnostika MXDIAG s celými 512 KB a RomWBW běží beze změny kódu. Šlo
+o první běh RomWBW s Lüftnerem na reálném HW, do té doby se Lüftner zkoušel jen v emulátoru.
 
 ## Sestava
 
@@ -176,4 +180,48 @@ stejně, DONE.
   „MEMEXT LUFTNER 256K - ROMWBW NEEDS 512K“. Pak build, `run_loader.py`, `run_memext.py`, `run_mxdiag.py`.
 - **MXDIAG** (`mzdev/tools/mxdiag`) je hotový nástroj pro kontrolu MemExt na libovolném MZ-800, stačí nahrát
   `mxdiag.mzf` na SD a spustit z Manageru. Výsledek v pořádku: `A: ERR=00`, P všechny 00, `C: ... ERR=00`, `DONE.`
-- **Schéma** `Doc/MemExt4_DMA.pdf` je v repu jen lokálně (necommitnuté), cizí dokument.
+- **Schéma** je v repu jako `Doc/MemExt4_DMA.pdf` (commit 9c2cf617).
+
+## Průběh opravy (2026-11-21, časy UTC)
+
+1. **20:17** zavaděč na Mikešově MZ stojí po 1. tečce (`vga1.bmp`). Přes ST-LINK `MZFrepo.offset` = 0x8045, soubory na
+   SD md5 shodné s buildem z 2026-11-07. Strana Unikarty v pořádku, Z80 přestal volat `IN`.
+2. **20:29** MXDIAG 1 nahrán přes FTP (`ucftp.py`, kontrola stažením přes HTTP `/SD/`).
+3. **20:39** výsledek MXDIAG 1: `ERR=40`, banky 00–3F čtou 40–7F, test D `X` u stránek 1 a 3, pak pád.
+4. **20:42** MXDIAG 2: registry stránek s bankami 00–3F v pořádku, 256 KB dat bez chyby, flash OK.
+5. **20:45** MXDIAG 3: registry i s bankami 40–7F (bit 6 = 1) v pořádku. Závěr: vadná jen linka B18 = A18 RAM.
+   Doporučení: změřit pin 1 IC5, jestli A18 někdy klesne do 0 (studený spoj, přerušená cesta, kanál 74LS157 IC8,
+   výstup 74F219 IC7, případně jiná RAM).
+6. **21:08** autor s Mikešem zjistili, že **pin A18 (pin 1 IC5) nebyl vůbec zapojený**, a zapojili ho.
+   Unicard Manager 3.0 beta 1 (fw 0.35) po startu ukazuje ikonku „L“ (pozná Lüftner), připojeno
+   R:ucrd16, Q:mzfloader, A:boot720, B:blank720 (`fix1.bmp`).
+7. **21:09** MXDIAG 3 po opravě: vše `ERR=00`, 128 bank, `DONE.` (`fix2.bmp`).
+8. **22:27** autor potvrdil: RomWBW na Mikešově MZ-800 běží.
+
+**Proč vadu emulátor ani detekce v zavaděči neodhalily:**
+- Emulátor modeluje bezvadný Lüftner.
+- `MX_DETECT` zkouší jen banky $20/$22 a stránky 4/5, alias $00/$40 nevidí, proto hlásil `LUFTNER 512K`.
+- Nezapojený vstup A18 se choval převážně jako 1 (MXDIAG: b = b+40h), ale plovoucí vstup asi ne vždy stejně. To
+  nejspíš vysvětluje zaseknutí zavaděče už u 2. banky a pád testu D, ač čistý alias by vadil až u 8. banky. Neověřeno,
+  po opravě zmizelo.
+- Přepsané znaky `$D001`/`$D002` („R??WBW“) na obrazovce zavaděče se nevysvětlily; po opravě se už neobjevily.
+
+## Poznámky k nástrojům
+
+- **ST-LINK:** `"C:/Program Files/STMicroelectronics/STM32Cube/STM32CubeProgrammer/bin/STM32_Programmer_CLI.exe"
+  -c port=SWD mode=HOTPLUG -r32 0x2000ED28 452` = struktura `MZFrepo` firmwaru v0.35 (adresy z
+  `..\unicard-mk3b\APPbuild800\APP.map`, platí jen pro tento build). Pole `offset` (pozice ve čteném souboru) bylo na
+  0x2000EEA0. Při jiném firmwaru adresy znovu najít v jeho `APP.map`.
+- **Na dálku:** obrazovka přes `vga.bmp`, reset MZ přes telnet `BOOT`. Klávesy na MZ zmáčknout nejde, spuštění
+  programu z Manageru musí udělat člověk u stroje.
+- **MXDIAG při vývoji:**
+  - test P je jen pro Lüftner: u PEHU sdílí stránka 3 registr se stránkou 2 (8K banky po dvojicích stránek), kde
+    běží program, a test se zasekl;
+  - test zapisuje jen do mezery $xE00–$xEFF a na offset 0/1, aby alias banky nepřepsal vlastní kód;
+  - TASM: dlouhé `JR` hlásí „Range of relative branch exceeded“, nahradit `JP`;
+  - emulátor s náhodnou mapou Lüftneru po zapnutí (`luftner_force_init=False`) MZF často nenahraje
+    („MZF body load failed“), `run_mxdiag.py` to bere jen jako informaci. Na reálném stroji Manager běží normálně.
+- **FTP Unikarty mk3b:** chybí příkaz `SIZE` (502), `NLST` ignoruje cestu (nejdřív `CWD`). Heslo jen z
+  `network.cfg`, nikdy ho nevypisovat.
+- **Lokální důkazy** (necommitnuté, `mzdev/work/luftner/`): `vga1`, `mxdiag1–3`, `fix1–2` (.bmp/.png),
+  `mzfrepo1.txt` (výpis ST-LINK), `sd-ldr.mzf`, `sd-rom.rom` (kopie ze SD), `run_mxdiag.log`.
