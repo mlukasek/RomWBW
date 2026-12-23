@@ -265,5 +265,5 @@ Zavaděče (Unicard `mz800-ldr.mzf` i disketový IPL) po detekci typu volají `M
     („MZF body load failed“), `run_mxdiag.py` to bere jen jako informaci. Na reálném stroji Manager běží normálně.
 - **FTP Unikarty mk3b:** chybí příkaz `SIZE` (502), `NLST` ignoruje cestu (nejdřív `CWD`). Heslo jen z
   `network.cfg`, nikdy ho nevypisovat.
-- **Lokální důkazy** (necommitnuté, `mzdev/work/luftner/`): `vga1`, `mxdiag1–3`, `fix1–2` (.bmp/.png),
+- **Důkazy** v `mzdev/work/luftner/` (v gitu přidané přes `git add -f`, jinak je `mzdev/work/` ignorované): `vga1`, `mxdiag1–3`, `fix1–2` (.bmp/.png),
   `mzfrepo1.txt` (výpis ST-LINK), `sd-ldr.mzf`, `sd-rom.rom` (kopie ze SD), `run_mxdiag.log`.

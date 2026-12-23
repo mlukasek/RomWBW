@@ -1,0 +1,54 @@
+--- MemExt PEHU
+MXDIAG 1 - MEMEXT TEST
+MEMEXT: PEHU 512K
+A: BANK ID
+................................
+................................
+ERR=00
+B: 0. 6. 8. A. C.
+D: -
+C: DATA
+.-..............................
+................................
+ERR=00
+DONE. RESET TO EXIT
+ok    finished
+ok    no X in the results
+ok    ERR=00 in tests A and C
+--- MemExt LUFTNER
+MXDIAG 1 - MEMEXT TEST
+MEMEXT: LUFTNER 512K
+A: BANK ID
+................................
+................................
+................................
+................................
+ERR=00
+B: 0. 1. 3. 5. 6. 7. 8. 9. A. B. C.
+D: 0. 1. 3. 5. 6. 7. 8. 9. A. B. C.
+C: DATA
+..-.............................
+................................
+................................
+................................
+ERR=00
+F80: FF FF FF FF FF FF FF FF
+FFF: FF FF FF FF FF FF FF FF
+DONE. RESET TO EXIT
+ok    finished
+ok    no X in the results
+ok    ERR=00 in tests A and C
+--- MemExt LUFTNER (random map after power-on)
+Traceback (most recent call last):
+  File "C:\SHARP_GIT\MZ-RomWBW\mzdev\tests\emu\run_mxdiag.py", line 48, in <module>
+    run('LUFTNER', force_init=False)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\SHARP_GIT\MZ-RomWBW\mzdev\tests\emu\run_mxdiag.py", line 35, in run
+    emu.set_pc(emu.load_mzf(mzf))
+               ~~~~~~~~~~~~^^^^^
+  File "C:\SHARP_GIT\MZ-RomWBW\mzdev\tests\emu\..\..\tools\emu\mzemu.py", line 336, in load_mzf
+    self.call('media_load_mzf', {'path': os.path.abspath(path)})
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\SHARP_GIT\MZ-RomWBW\mzdev\tests\emu\..\..\tools\emu\mzemu.py", line 167, in call
+    raise EmuError('%s: %s' % (cmd, resp.get('error', resp)))
+mzemu.EmuError: media_load_mzf: MZF body load failed (checksum/IO)
